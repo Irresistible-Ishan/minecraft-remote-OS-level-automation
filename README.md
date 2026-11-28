@@ -1,96 +1,58 @@
 # minecraft-remote-OS-level-automation
 
-A small experimental project that explores **controlling a locally running Minecraft client using OS-level keyboard and mouse automation**, with optional remote triggering via Discord or ssh.
+Drive a locally running Minecraft Java client through OS-level keyboard and mouse input. No mods, no memory access, no internal APIs: only `pyautogui`/`pydirectinput`, timed input, and screenshots for feedback.
 
-This is a **learning and experimentation project**, not a finished product or a production ready bot.
+Built in 2021 to find out how far blind input simulation can get inside a 3D game, and what has to be measured to make it repeatable.
 
----
+## What it does
 
-## What this project is about
+- Walks, jumps, crouches, turns, mines, and interacts with blocks
+- Runs scripted routines: tree felling, 1x3x1 tunnel, 5x5 area clearing, wall mining
+- Accepts commands from local hotkeys or from a Discord bot
+- Returns screenshots cropped to the HUD and F3 debug regions as feedback
 
-- Sending real keyboard and mouse inputs to Minecraft
-- Triggering those inputs locally or remotely (via Discord)
-- Automating simple, repetitive in-game actions
-- Observing how Minecraft responds to precise input timing
+## Layout
 
-The goal was mainly to **learn through experimentation** rather than build something polished.
-
----
-
-## Research & observations
-
-While building this, I manually tested and noted things like:
-
-- Approximate mining times for different tools  
-  (e.g. stone vs diamond pickaxe)
-- Mouse movement required to rotate the camera  
-  (~600 pixels ≈ 90° turn)
-- How small timing changes affect movement consistency
-- What information can be inferred from screenshots (HUD, F3 screen)
-
-These observations are directly reflected in the delays and values used in the scripts.
-
----
-
-## What it can do
-
-- Walk, jump, crouch, and turn
-- Mine and interact with blocks
-- Execute simple scripted movement sequences
-- Take screenshots for basic visual feedback
-- Accept commands through Discord or local hotkeys
-- with very well thought out mining steps which includes how bot should turn , stop , and move at every process of mining a 3d stucture or mountain.
-
----
-
-## 📁 Repository Structure
-
-## Project structure
-
-```text
-minecraft-remote-OS-level-automation/
-├── discord/
-│   ├── discord_remote_v1.py        # Early Discord-controlled movement
-│   └── discord_automation_v2.py    # Scriptable remote automation
-├── local/
-│   └── local_automation.py         # Hotkey-driven local automation
-├── experiments/
-│   └── mcpi_test.py                # Deprecated experimental approach
-├── README.md
-└── LICENSE
+```
+Local-automation/LocalAutomation.py       hotkey-driven routines
+Discord-automation/DiscordRemoteV1.py     early Discord movement control
+Discord-automation/DiscordAutomationV2.py scriptable Discord command runner
+experimentals/mcpipytest.py               abandoned Minecraft Pi attempt
+ssh-suppport/ssh-automate.py              placeholder, not implemented
 ```
 
+## Calibration
 
+Every timing value below was measured by hand and is hardcoded in the scripts.
 
-## Technical Approach
+| Constant | Value |
+| --- | --- |
+| Yaw per 90 degrees | 600 px |
+| Stone, stone pickaxe | 1.0 s |
+| Stone, diamond pickaxe | 0.6 s |
+| Wood, diamond axe | 0.5 s |
 
-- **No game mods**
-- **No memory access**
-- **No internal APIs**
+Mining is `select hotbar slot -> hold LMB -> wait -> release`. Turning is a relative mouse move, so routines compose by rotating and walking forward.
 
-Only:
-- OS-level input simulation
-- Visual feedback via screenshots
-- Timed delays based on observed mechanics
+## Discord commands
 
-This makes the automation fragile by design and that fragility is part of the research.
+- `.pos` sends the position screen
+- `.blockahead` sends the crosshair block and the F3 target line
+- `.run <steps>` executes a sequence, for example `.run w5 j1 m tl90 m`
 
----
+Steps: `w/a/s/d<n>` walk, `j<n>` jump, `c<n>` crouch, `m` mine, `i` interact, `h` hit, `tl90/tr90/tu90/td90` and 45 degree variants turn.
 
-## Dependencies
+## Setup
 
-- Python 3.9+
-- Minecraft Java Edition (must be the active window)
+```
+pip install pyautogui pydirectinput pillow keyboard discord
+```
 
-### Python libraries
+Python 3.9+, Windows, Minecraft Java Edition focused in the foreground. Put your bot token at the bottom of the Discord script.
 
-- pip install pyautogui pydirectinput discord pillow keyboard
+## Limitations
 
-### Important note
-
-- This project controls your real keyboard and mouse
-- Minecraft must be focused while it runs
-- Running it while other applications are active may cause unintended input
-- Intended only for learning and experimentation
-
-### Author: Ishan Mani Singh - CODE7X
+- Fragile by design: any change in GUI scale, FOV, or server latency breaks the timings
+- The game window must stay focused, otherwise input goes to whatever is active
+- Constants were measured on one machine, at one resolution and FOV
+- There is no state tracking, no error recovery, and no pathfinding
